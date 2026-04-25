@@ -1,0 +1,340 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Top 50 Scanner</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@300;400;500&family=IBM+Plex+Sans:wght@300;400;500&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #0a0a0a; --bg2: #111; --bg3: #181818;
+    --border: #1e1e1e; --border2: #2a2a2a;
+    --text: #e8e8e8; --muted: #444; --muted2: #666;
+    --green: #00d084; --green-dim: #002a18;
+    --red: #ff4444;   --red-dim: #2a0000;
+    --amber: #f5a623; --amber-dim: #2e1e00;
+    --blue: #4a9eff;
+    --mono: 'IBM Plex Mono', monospace;
+    --sans: 'IBM Plex Sans', sans-serif;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { background: var(--bg); color: var(--text); font-family: var(--mono); font-size: 12px; min-height: 100vh; }
+
+  /* HEADER */
+  .hdr { position: sticky; top: 0; z-index: 100; background: var(--bg); border-bottom: 1px solid var(--border); padding: 13px 20px; display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 8px; }
+  .logo { font-size: 13px; font-weight: 500; letter-spacing: .1em; text-transform: uppercase; }
+  .logo em { color: var(--green); font-style: normal; }
+  .hdr-mid { display: flex; align-items: center; gap: 10px; }
+  .pill { display: flex; align-items: center; gap: 6px; font-size: 10px; color: var(--muted2); border: 1px solid var(--border2); padding: 3px 8px; border-radius: 2px; }
+  .dot { width: 6px; height: 6px; border-radius: 50%; background: var(--green); animation: blink 2s infinite; flex-shrink: 0; }
+  .dot.loading { background: var(--amber); animation: none; }
+  .dot.err { background: var(--red); animation: none; }
+  @keyframes blink { 0%,100%{opacity:1} 50%{opacity:.25} }
+  .hdr-right { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+  .cdtxt { font-size: 10px; color: var(--muted2); }
+  .cdtxt span { color: var(--amber); font-weight: 500; }
+  .upd { font-size: 10px; color: var(--muted); }
+  .btn { font-family: var(--mono); font-size: 10px; letter-spacing: .08em; text-transform: uppercase; border: 1px solid var(--border2); background: transparent; color: var(--muted2); padding: 5px 12px; cursor: pointer; border-radius: 2px; transition: all .15s; }
+  .btn:hover { border-color: var(--text); color: var(--text); }
+  .btn.primary { border-color: var(--green); color: var(--green); }
+  .btn.primary:hover { background: var(--green-dim); }
+  .btn:disabled { opacity: .4; cursor: not-allowed; }
+
+  /* TICKER */
+  .ticker { border-bottom: 1px solid var(--border); background: var(--bg2); padding: 7px 20px; display: flex; align-items: center; gap: 12px; overflow: hidden; }
+  .ticker-lbl { font-size: 9px; letter-spacing: .15em; text-transform: uppercase; color: var(--amber); border: 1px solid var(--amber-dim); padding: 2px 6px; border-radius: 2px; white-space: nowrap; flex-shrink: 0; }
+  .ticker-txt { font-size: 11px; color: var(--muted2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .ticker-txt strong { color: var(--text); }
+
+  /* METRICS */
+  .metrics { display: grid; grid-template-columns: repeat(6, minmax(0,1fr)); border-bottom: 1px solid var(--border); }
+  .metric { padding: 12px 18px; border-right: 1px solid var(--border); }
+  .metric:last-child { border-right: none; }
+  .mlbl { font-size: 9px; letter-spacing: .12em; text-transform: uppercase; color: var(--muted); margin-bottom: 4px; }
+  .mval { font-size: 22px; font-weight: 300; letter-spacing: -.02em; }
+  .mval.up { color: var(--green); } .mval.dn { color: var(--red); } .mval.warn { color: var(--amber); }
+  .msub { font-size: 9px; color: var(--muted); margin-top: 2px; }
+
+  /* CONTROLS */
+  .ctrl { padding: 9px 20px; display: flex; align-items: center; gap: 7px; flex-wrap: wrap; border-bottom: 1px solid var(--border); }
+  .ctrl-lbl { font-size: 9px; letter-spacing: .1em; text-transform: uppercase; color: var(--muted); margin-right: 2px; }
+  .fbtn { font-family: var(--mono); font-size: 10px; letter-spacing: .06em; border: 1px solid var(--border2); background: transparent; color: var(--muted2); padding: 4px 10px; cursor: pointer; border-radius: 2px; transition: all .15s; text-transform: uppercase; }
+  .fbtn:hover { border-color: var(--muted2); color: var(--text); }
+  .fbtn.active { border-color: var(--green); color: var(--green); background: var(--green-dim); }
+  .search { font-family: var(--mono); font-size: 11px; background: var(--bg2); border: 1px solid var(--border2); color: var(--text); padding: 4px 10px; border-radius: 2px; width: 150px; margin-left: auto; outline: none; }
+  .search:focus { border-color: var(--muted2); }
+  .search::placeholder { color: var(--muted); }
+
+  /* TABLE */
+  .tbl-wrap { overflow-x: auto; }
+  table { width: 100%; border-collapse: collapse; font-size: 11.5px; }
+  thead tr { background: var(--bg2); border-bottom: 1px solid var(--border2); }
+  th { font-family: var(--mono); font-size: 9px; font-weight: 400; letter-spacing: .1em; text-transform: uppercase; color: var(--muted); padding: 9px 12px; text-align: left; white-space: nowrap; cursor: pointer; user-select: none; border-right: 1px solid var(--border); }
+  th:last-child { border-right: none; }
+  th:hover { color: var(--muted2); }
+  th.asc::after { content: " ^"; color: var(--green); }
+  th.desc::after { content: " v"; color: var(--green); }
+  tbody tr { border-bottom: 1px solid var(--border); transition: background .1s; }
+  tbody tr:hover { background: var(--bg2); }
+  td { padding: 9px 12px; color: var(--text); white-space: nowrap; border-right: 1px solid var(--border); vertical-align: middle; }
+  td:last-child { border-right: none; }
+
+  .sym { font-weight: 500; font-size: 12px; letter-spacing: .03em; }
+  .nm  { font-size: 10px; color: var(--muted2); margin-top: 1px; }
+  .sec-tag { font-size: 9px; color: var(--muted); border: 1px solid var(--border2); padding: 1px 4px; border-radius: 2px; margin-top: 2px; display: inline-block; }
+  .up { color: var(--green); } .dn { color: var(--red); } .neu { color: var(--muted2); }
+  .vwrap { display: flex; align-items: center; gap: 5px; }
+  .vbar-bg { width: 38px; height: 4px; background: var(--border2); border-radius: 2px; overflow: hidden; }
+  .vbar { height: 100%; background: var(--blue); border-radius: 2px; }
+  .vbar.spike { background: var(--green); }
+  .badge { font-size: 9px; letter-spacing: .07em; text-transform: uppercase; padding: 2px 7px; border-radius: 2px; font-weight: 500; border: 1px solid; white-space: nowrap; }
+  .bh { color: var(--red); border-color: var(--red-dim); background: var(--red-dim); }
+  .bm { color: var(--amber); border-color: var(--amber-dim); background: var(--amber-dim); }
+  .bl { color: var(--muted2); border-color: var(--border2); background: transparent; }
+  .stag { display: inline-block; font-size: 9px; padding: 1px 5px; border-radius: 2px; border: 1px solid var(--border2); color: var(--muted2); margin: 1px 1px 0 0; }
+  .stag.hot  { border-color: #3d1010; background: #160505; color: #ff6666; }
+  .stag.bull { border-color: var(--green-dim); background: #001208; color: var(--green); }
+  .setup-c { font-size: 10px; color: var(--muted2); max-width: 170px; white-space: normal; line-height: 1.4; }
+  .cat-c { font-size: 10px; color: var(--muted2); max-width: 190px; white-space: normal; line-height: 1.4; }
+  .cat-c.hot { color: var(--amber); }
+  .lvl { font-size: 10px; line-height: 1.7; }
+  .lvl .r { color: var(--red); } .lvl .s { color: var(--green); }
+  .loading-msg td { padding: 40px; text-align: center; color: var(--muted); letter-spacing: .1em; font-size: 11px; }
+
+  /* FOOTER */
+  .footer { border-top: 1px solid var(--border); padding: 9px 20px; display: flex; justify-content: space-between; font-size: 10px; color: var(--muted); flex-wrap: wrap; gap: 6px; }
+
+  @media(max-width:900px) { .metrics { grid-template-columns: repeat(3,1fr)); } .metric { border-bottom: 1px solid var(--border); } }
+  @media(max-width:600px) { .metrics { grid-template-columns: repeat(2,1fr)); } .hdr,.ctrl { padding: 8px 12px; } }
+</style>
+</head>
+<body>
+
+<div class="hdr">
+  <div class="hdr-mid" style="gap:14px">
+    <div class="logo">SCANNER <em>//</em> Top 50 US Large-Cap</div>
+    <div class="pill"><span class="dot" id="dot"></span><span id="stxt">Initializing...</span></div>
+  </div>
+  <div class="hdr-right">
+    <div class="cdtxt">Next refresh: <span id="cd">10:00</span></div>
+    <div class="upd" id="upd"></div>
+    <button class="btn primary" id="refreshBtn" onclick="runScan()">Refresh</button>
+  </div>
+</div>
+
+<div class="ticker">
+  <div class="ticker-lbl">News</div>
+  <div class="ticker-txt" id="ticker">Loading market news...</div>
+</div>
+
+<div class="metrics">
+  <div class="metric"><div class="mlbl">Tracked</div><div class="mval" id="m0">50</div><div class="msub">stocks</div></div>
+  <div class="metric"><div class="mlbl">Gainers</div><div class="mval up" id="m1">-</div><div class="msub">advancing</div></div>
+  <div class="metric"><div class="mlbl">Losers</div><div class="mval dn" id="m2">-</div><div class="msub">declining</div></div>
+  <div class="metric"><div class="mlbl">Vol Spikes</div><div class="mval warn" id="m3">-</div><div class="msub">above 2x avg</div></div>
+  <div class="metric"><div class="mlbl">High Priority</div><div class="mval" id="m4">-</div><div class="msub">setups flagged</div></div>
+  <div class="metric"><div class="mlbl">Level Breaks</div><div class="mval" id="m5">-</div><div class="msub">R/S violations</div></div>
+</div>
+
+<div class="ctrl">
+  <span class="ctrl-lbl">Filter</span>
+  <button class="fbtn active" onclick="setFilter('all',this)">All</button>
+  <button class="fbtn" onclick="setFilter('high',this)">High Priority</button>
+  <button class="fbtn" onclick="setFilter('gainers',this)">Gainers</button>
+  <button class="fbtn" onclick="setFilter('losers',this)">Losers</button>
+  <button class="fbtn" onclick="setFilter('volspike',this)">Vol Spikes</button>
+  <button class="fbtn" onclick="setFilter('breakout',this)">Level Breaks</button>
+  <button class="fbtn" onclick="setFilter('catalyst',this)">Has Catalyst</button>
+  <input class="search" type="text" id="search" placeholder="Search symbol..." oninput="renderTable()">
+</div>
+
+<div class="tbl-wrap">
+<table>
+  <thead><tr>
+    <th onclick="sortBy('symbol',event)">Symbol</th>
+    <th onclick="sortBy('price',event)">Price</th>
+    <th onclick="sortBy('change',event)">Chg %</th>
+    <th onclick="sortBy('change',event)">Chg $</th>
+    <th onclick="sortBy('volume',event)">Volume</th>
+    <th>Levels R / S</th>
+    <th>Signals</th>
+    <th>Setup</th>
+    <th>Catalyst</th>
+    <th onclick="sortBy('priority',event)">Priority</th>
+  </tr></thead>
+  <tbody id="tbody"><tr class="loading-msg"><td colspan="10">LOADING DATA...</td></tr></tbody>
+</table>
+</div>
+
+<div class="footer">
+  <span>Top 50 US Large-Cap Scanner - Yahoo Finance</span>
+  <span id="rowcount">-</span>
+</div>
+
+<script>
+const NEWS = [
+  'NVDA - Earnings May 20; MI350 production ramp',
+  'TSLA - Q1 deliveries due Apr 3',
+  'META - ARK selling; Llama 4 release',
+  'AMD - OpenAI MI450 partnership',
+  'AAPL - iPhone tariffs; India manufacturing',
+  'XOM - WTI near $100 on Iran war risk',
+  'LLY - Mounjaro/Zepbound supply shortage',
+  'GOOGL - AI search competition',
+];
+let newsIdx = 0;
+function rotateTicker() {
+  const el = document.getElementById('ticker');
+  el.textContent = NEWS[newsIdx++ % NEWS.length];
+}
+rotateTicker();
+setInterval(rotateTicker, 8000);
+
+let scanData = [];
+let currentFilter = 'all';
+let sortCol = 'priority';
+let sortDir = 1;
+let countdown = 600;
+let cdRef = null;
+
+async function runScan() {
+  setStatus('loading', 'Scanning...');
+  document.getElementById('refreshBtn').disabled = true;
+  document.getElementById('tbody').innerHTML = '<tr class="loading-msg"><td colspan="10">FETCHING DATA...</td></tr>';
+  try {
+    const res = await fetch('/api/scan', { signal: AbortSignal.timeout(120000) });
+    if (!res.ok) throw new Error('Server returned ' + res.status);
+    const json = await res.json();
+    scanData = json.results || [];
+    updateMetrics();
+    renderTable();
+    countdown = 600;
+    var now = new Date();
+    document.getElementById('upd').textContent = 'Updated ' + now.toLocaleTimeString([], {hour:'2-digit',minute:'2-digit',second:'2-digit'});
+    setStatus('ok', 'Live - ' + scanData.length + ' symbols');
+  } catch(e) {
+    setStatus('err', 'Fetch failed');
+    document.getElementById('tbody').innerHTML = '<tr class="loading-msg"><td colspan="10">Error: ' + e.message + '</td></tr>';
+  }
+  document.getElementById('refreshBtn').disabled = false;
+}
+
+function updateMetrics() {
+  const v = scanData.filter(d => !d.error);
+  document.getElementById('m0').textContent = scanData.length;
+  document.getElementById('m1').textContent = v.filter(d => d.change > 0).length;
+  document.getElementById('m2').textContent = v.filter(d => d.change < 0).length;
+  document.getElementById('m3').textContent = v.filter(d => d.isVolSpike).length;
+  document.getElementById('m4').textContent = v.filter(d => d.priority === 'HIGH').length;
+  document.getElementById('m5').textContent = v.filter(d => d.aboveR || d.belowS).length;
+}
+
+function setStatus(state, txt) {
+  const d = document.getElementById('dot');
+  d.className = 'dot' + (state === 'err' ? ' err' : state === 'loading' ? ' loading' : '');
+  document.getElementById('stxt').textContent = txt;
+}
+
+function setFilter(f, btn) {
+  currentFilter = f;
+  document.querySelectorAll('.fbtn').forEach(b => b.classList.remove('active'));
+  btn.classList.add('active');
+  renderTable();
+}
+
+function sortBy(col, e) {
+  if (sortCol === col) sortDir *= -1; else { sortCol = col; sortDir = 1; }
+  document.querySelectorAll('th').forEach(t => t.classList.remove('asc','desc'));
+  e.currentTarget.classList.add(sortDir === 1 ? 'asc' : 'desc');
+  renderTable();
+}
+
+function priOrd(p) { return p==='HIGH'?0:p==='MED'?1:2; }
+
+function filterSort(data) {
+  const q = (document.getElementById('search').value || '').toLowerCase();
+  let out = data.filter(d => {
+    if (q && !d.symbol.toLowerCase().includes(q) && !(d.name||'').toLowerCase().includes(q)) return false;
+    if (currentFilter === 'high')     return d.priority === 'HIGH';
+    if (currentFilter === 'gainers')  return d.change > 0;
+    if (currentFilter === 'losers')   return d.change < 0;
+    if (currentFilter === 'volspike') return d.isVolSpike;
+    if (currentFilter === 'breakout') return d.aboveR || d.belowS || d.nearLevel;
+    if (currentFilter === 'catalyst') return d.hasCatalyst;
+    return true;
+  });
+  return out.sort((a, b) => {
+    if (sortCol === 'symbol')   return sortDir * (a.symbol||'').localeCompare(b.symbol||'');
+    if (sortCol === 'price')    return sortDir * ((a.price||0) - (b.price||0));
+    if (sortCol === 'change')   return sortDir * ((a.change||0) - (b.change||0));
+    if (sortCol === 'volume')   return sortDir * ((a.volRatio||0) - (b.volRatio||0));
+    if (sortCol === 'priority') return sortDir * (priOrd(a.priority) - priOrd(b.priority));
+    return sortDir * ((a.priorityScore||0) - (b.priorityScore||0));
+  });
+}
+
+function fp(v) {
+  if (v == null || isNaN(v)) return '-';
+  return '$' + (v >= 1000 ? v.toFixed(0) : v.toFixed(2));
+}
+function fv(v) {
+  if (!v || isNaN(v)) return '-';
+  if (v >= 1e9) return (v/1e9).toFixed(2)+'B';
+  if (v >= 1e6) return (v/1e6).toFixed(1)+'M';
+  return (v/1e3).toFixed(0)+'K';
+}
+
+function renderTable() {
+  const body = document.getElementById('tbody');
+  if (!scanData.length) return;
+  const rows = filterSort(scanData);
+  document.getElementById('rowcount').textContent = rows.length + ' rows shown';
+  if (!rows.length) {
+    body.innerHTML = '<tr class="loading-msg"><td colspan="10">No results for current filter.</td></tr>';
+    return;
+  }
+  body.innerHTML = rows.map(d => {
+    if (d.error) return '<tr><td class="sym">'+d.symbol+'</td><td colspan="9" style="color:var(--muted)">Data unavailable</td></tr>';
+    const cc  = d.change > 0 ? 'up' : d.change < 0 ? 'dn' : 'neu';
+    const cs  = (d.change >= 0 ? '+' : '') + (d.change||0).toFixed(2) + '%';
+    const ds  = (d.changeDollar >= 0 ? '+' : '') + fp(Math.abs(d.changeDollar||0));
+    const pb  = d.priority==='HIGH'?'bh':d.priority==='MED'?'bm':'bl';
+    const vw  = Math.min(100, Math.round((d.volRatio||0)/4*100));
+    const lv  = d.lv || {};
+    const rs  = lv.r ? '<span class="r">R '+fp(lv.r)+'</span>' : '';
+    const ss  = lv.s ? '<span class="s">S '+fp(lv.s)+'</span>' : '';
+    const sigs = (d.signals||[]).slice(0,4).map(sg =>
+      '<span class="stag'+(sg.hot?(sg.bull?' bull':' hot'):'')+'">'+sg.t+'</span>').join('');
+    return '<tr>'+
+      '<td><div class="sym">'+d.symbol+'</div><div class="nm">'+d.name+'</div><div class="sec-tag">'+d.sector+'</div></td>'+
+      '<td>'+fp(d.price)+'</td>'+
+      '<td class="'+cc+'">'+cs+'</td>'+
+      '<td class="'+cc+'">'+ds+'</td>'+
+      '<td><div class="vwrap"><span style="font-size:10px;color:var(--muted2)">'+fv(d.vol)+'</span></div>'+
+        '<div class="vwrap" style="margin-top:3px"><span style="font-size:10px;color:var(--muted)">'+(d.volRatio||0).toFixed(1)+'x</span>'+
+        '<div class="vbar-bg"><div class="vbar'+(d.isVolSpike?' spike':'')+'" style="width:'+vw+'%"></div></div></div></td>'+
+      '<td class="lvl">'+rs+'<br>'+ss+'</td>'+
+      '<td>'+sigs+'</td>'+
+      '<td><div class="setup-c">'+(d.setup||'-')+'</div></td>'+
+      '<td><div class="cat-c'+(d.hasCatalyst?' hot':'')+'">'+(d.catalyst||'-')+'</div></td>'+
+      '<td><span class="badge '+pb+'">'+d.priority+'</span></td>'+
+    '</tr>';
+  }).join('');
+}
+
+function startCountdown() {
+  if (cdRef) clearInterval(cdRef);
+  cdRef = setInterval(() => {
+    countdown--;
+    if (countdown <= 0) { countdown = 600; runScan(); }
+    const m = Math.floor(countdown/60), s = countdown%60;
+    document.getElementById('cd').textContent = m+':'+String(s).padStart(2,'0');
+  }, 1000);
+}
+
+startCountdown();
+runScan();
+</script>
+</body>
+</html>
